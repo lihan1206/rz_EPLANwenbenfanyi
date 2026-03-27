@@ -1,0 +1,13 @@
+node_modules
+dist
+build
+release
+.DS_Store
+.idea
+.vscode
+*.log
+coverage
+backend/storage/uploads/*
+backend/storage/exports/*
+!backend/storage/uploads/.gitkeep
+!backend/storage/exports/.gitkeep

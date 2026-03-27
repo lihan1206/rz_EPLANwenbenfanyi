@@ -1,0 +1,9 @@
+node_modules
+dist
+build
+release
+.git
+.idea
+.vscode
+*.log
+coverage

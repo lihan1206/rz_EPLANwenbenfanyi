@@ -1,0 +1,69 @@
+services:
+  db:
+    image: mysql:8.0
+    container_name: eplan-text-db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: eplan_text
+      MYSQL_USER: eplan
+      MYSQL_PASSWORD: eplan123
+    ports:
+      - "33306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  translate:
+    image: libretranslate/libretranslate:latest
+    container_name: eplan-text-translate
+    restart: unless-stopped
+    environment:
+      LT_DISABLE_WEB_UI: "true"
+      LT_LOAD_ONLY: en,zh,de
+    volumes:
+      - lt_data:/home/libretranslate/.local
+
+  backend:
+    build:
+      context: ./backend
+    container_name: eplan-text-backend
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      APP_PORT: 3100
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_NAME: eplan_text
+      DB_USER: eplan
+      DB_PASSWORD: eplan123
+      JWT_SECRET: eplan_text_secret_key
+      TRANSLATE_API_URL: http://translate:5000/translate
+      UPLOAD_DIR: /app/src/storage/uploads
+      EXPORT_DIR: /app/src/storage/exports
+      CORS_ORIGIN: http://localhost:3217
+    depends_on:
+      db:
+        condition: service_healthy
+      translate:
+        condition: service_started
+    ports:
+      - "3100:3100"
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: eplan-text-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "3217:80"
+
+volumes:
+  mysql_data:
+  lt_data:
